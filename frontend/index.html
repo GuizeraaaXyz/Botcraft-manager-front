@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Bot Manager - Multi-Instance Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #060a0c;
+            color: #00e5a0;
+            font-family: 'Courier New', 'Fira Code', monospace;
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0a1012;
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #00e5a0;
+            border-radius: 5px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #0a1012 0%, #0c1317 100%);
+            border: 1px solid #00e5a0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .stats-container {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: #0a1012;
+            border: 1px solid #00c8ff;
+            border-radius: 6px;
+            padding: 10px 20px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #00c8ff;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00e5a0;
+        }
+
+        .setup-panel {
+            background: #0a1012;
+            border: 2px solid #ff3355;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .setup-panel h3 {
+            color: #ff3355;
+            margin-bottom: 15px;
+        }
+
+        .instance-group {
+            background: #0a1012;
+            border: 1px solid #00c8ff;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            padding: 15px;
+        }
+
+        .instance-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #00e5a0;
+        }
+
+        .instance-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #00c8ff;
+        }
+
+        .instance-bots {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 15px;
+        }
+
+        .bot-card {
+            background: #060a0c;
+            border: 1px solid #00c8ff;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .bot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #00c8ff;
+        }
+
+        .bot-name {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .bot-status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-online { background: rgba(0, 229, 160, 0.2); color: #00e5a0; }
+        .status-offline { background: rgba(255, 51, 85, 0.2); color: #ff3355; }
+        .status-connecting { background: rgba(0, 200, 255, 0.2); color: #00c8ff; }
+
+        .log-container {
+            background: #0a1012;
+            border: 1px solid #00e5a0;
+            border-radius: 4px;
+            height: 150px;
+            overflow-y: auto;
+            padding: 8px;
+            margin: 10px 0;
+            font-size: 11px;
+        }
+
+        .log-entry {
+            margin-bottom: 3px;
+            font-family: monospace;
+        }
+
+        .log-info { color: #00e5a0; }
+        .log-error { color: #ff3355; }
+        .log-success { color: #00c8ff; }
+        .log-chat { color: #ffaa00; }
+        .log-command { color: #ff66cc; }
+
+        .log-time {
+            color: #666;
+            margin-right: 6px;
+        }
+
+        .bot-input {
+            display: flex;
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .bot-input input {
+            flex: 1;
+            background: #0a1012;
+            border: 1px solid #00e5a0;
+            color: #00e5a0;
+            padding: 6px;
+            font-family: monospace;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .bot-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            background: transparent;
+            border: 1px solid #00e5a0;
+            color: #00e5a0;
+            padding: 6px 12px;
+            font-family: monospace;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.3s;
+            font-size: 12px;
+        }
+
+        .btn:hover {
+            background: rgba(0, 229, 160, 0.1);
+        }
+
+        .btn-danger {
+            border-color: #ff3355;
+            color: #ff3355;
+        }
+
+        .btn-primary {
+            border-color: #00c8ff;
+            color: #00c8ff;
+        }
+
+        .instance-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .instance-input input {
+            flex: 1;
+            background: #060a0c;
+            border: 1px solid #00e5a0;
+            color: #00e5a0;
+            padding: 10px;
+            font-family: monospace;
+            border-radius: 4px;
+        }
+
+        .instance-item {
+            background: #060a0c;
+            border: 1px solid #00c8ff;
+            border-radius: 4px;
+            padding: 10px;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #00c8ff;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .refreshing {
+            animation: pulse 1s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 MINECRAFT BOT MANAGER - MULTI-INSTANCE</h1>
+            <div class="stats-container" id="globalStats">
+                <div class="stat-card">
+                    <div class="stat-label">Instâncias</div>
+                    <div class="stat-value" id="statInstances">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Bots</div>
+                    <div class="stat-value" id="statTotal">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Online</div>
+                    <div class="stat-value" id="statOnline">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Offline</div>
+                    <div class="stat-value" id="statOffline">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="setup-panel" id="setupPanel">
+            <h3>⚙ CONFIGURAR INSTÂNCIAS RENDER</h3>
+            <p style="margin-bottom: 10px; font-size: 12px;">Adicione cada instância do Render que você criou</p>
+            <div class="instance-input">
+                <input type="text" id="instanceName" placeholder="Nome (ex: Render-01)">
+                <input type="text" id="instanceUrl" placeholder="URL (ex: https://seu-bot.onrender.com)">
+                <input type="text" id="instanceKey" placeholder="INSTANCE_KEY">
+                <button class="btn btn-primary" onclick="addInstance()">➕ Adicionar Instância</button>
+            </div>
+            <div id="instanceList" class="instance-list"></div>
+            <div style="margin-top: 15px;">
+                <button class="btn" onclick="saveInstances()">💾 Salvar Configuração</button>
+                <button class="btn btn-primary" onclick="refreshAllData()">🔄 Atualizar Todos</button>
+            </div>
+        </div>
+
+        <div id="dashboard" style="display: none;">
+            <div id="instancesContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        let instances = [];
+        let allData = new Map();
+        let refreshInterval = null;
+
+        // Carregar instâncias do localStorage
+        function loadInstances() {
+            const saved = localStorage.getItem('bot_instances_v2');
+            if (saved) {
+                instances = JSON.parse(saved);
+                if (instances.length > 0) {
+                    document.getElementById('setupPanel').style.display = 'none';
+                    document.getElementById('dashboard').style.display = 'block';
+                    startPolling();
+                    refreshAllData();
+                }
+            }
+            renderInstanceList();
+        }
+
+        function renderInstanceList() {
+            const container = document.getElementById('instanceList');
+            if (!container) return;
+            
+            container.innerHTML = instances.map((inst, idx) => `
+                <div class="instance-item">
+                    <span><strong>${inst.name}</strong> - ${inst.url}</span>
+                    <span>🔑 ${inst.key.substring(0, 10)}...</span>
+                    <div>
+                        <button class="btn btn-danger btn-sm" onclick="removeInstance(${idx})">Remover</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addInstance() {
+            const name = document.getElementById('instanceName').value;
+            const url = document.getElementById('instanceUrl').value;
+            const key = document.getElementById('instanceKey').value;
+            
+            if (!name || !url || !key) {
+                alert('Preencha todos os campos');
+                return;
+            }
+            
+            instances.push({ 
+                name, 
+                url: url.replace(/\/$/, ''), 
+                key 
+            });
+            renderInstanceList();
+            document.getElementById('instanceName').value = '';
+            document.getElementById('instanceUrl').value = '';
+            document.getElementById('instanceKey').value = '';
+        }
+
+        function removeInstance(index) {
+            instances.splice(index, 1);
+            renderInstanceList();
+            if (instances.length === 0) {
+                localStorage.removeItem('bot_instances_v2');
+                document.getElementById('setupPanel').style.display = 'block';
+                document.getElementById('dashboard').style.display = 'none';
+                if (refreshInterval) clearInterval(refreshInterval);
+            } else {
+                saveInstances();
+            }
+        }
+
+        function saveInstances() {
+            localStorage.setItem('bot_instances_v2', JSON.stringify(instances));
+            if (instances.length > 0) {
+                document.getElementById('setupPanel').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                startPolling();
+                refreshAllData();
+            }
+        }
+
+        function startPolling() {
+            if (refreshInterval) clearInterval(refreshInterval);
+            refreshInterval = setInterval(() => refreshAllData(), 5000);
+        }
+
+        async function refreshAllData() {
+            const container = document.getElementById('instancesContainer');
+            container.classList.add('refreshing');
+            
+            const promises = instances.map(instance => fetchInstanceData(instance));
+            const results = await Promise.allSettled(promises);
+            
+            let globalStats = {
+                instances: instances.length,
+                total: 0,
+                online: 0,
+                offline: 0
+            };
+            
+            results.forEach((result, idx) => {
+                if (result.status === 'fulfilled' && result.value) {
+                    const instanceData = result.value;
+                    globalStats.total += instanceData.stats?.total || 0;
+                    globalStats.online += instanceData.stats?.online || 0;
+                    globalStats.offline += instanceData.stats?.offline || 0;
+                    allData.set(instances[idx].url, instanceData);
+                } else {
+                    allData.set(instances[idx].url, { error: true, url: instances[idx].url });
+                }
+            });
+            
+            updateGlobalStats(globalStats);
+            renderAllInstances();
+            
+            setTimeout(() => {
+                container.classList.remove('refreshing');
+            }, 300);
+        }
+
+        async function fetchInstanceData(instance) {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 10000);
+                
+                const [infoRes, statsRes, botsRes] = await Promise.all([
+                    fetch(`${instance.url}/api/info`, { signal: controller.signal }),
+                    fetch(`${instance.url}/api/stats`, {
+                        headers: { 'x-instance-key': instance.key },
+                        signal: controller.signal
+                    }),
+                    fetch(`${instance.url}/api/bots`, {
+                        headers: { 'x-instance-key': instance.key },
+                        signal: controller.signal
+                    })
+                ]);
+                
+                clearTimeout(timeoutId);
+                
+                const info = await infoRes.json();
+                const stats = await statsRes.json();
+                const bots = await botsRes.json();
+                
+                return { info, stats, bots, url: instance.url, key: instance.key, name: instance.name };
+            } catch (error) {
+                console.error(`Erro ao buscar ${instance.url}:`, error);
+                return null;
+            }
+        }
+
+        function updateGlobalStats(stats) {
+            document.getElementById('statInstances').textContent = stats.instances;
+            document.getElementById('statTotal').textContent = stats.total;
+            document.getElementById('statOnline').textContent = stats.online;
+            document.getElementById('statOffline').textContent = stats.offline;
+        }
+
+        function renderAllInstances() {
+            const container = document.getElementById('instancesContainer');
+            
+            let html = '';
+            for (const instance of instances) {
+                const data = allData.get(instance.url);
+                html += renderInstanceGroup(instance, data);
+            }
+            
+            container.innerHTML = html;
+            
+            // Re-attach event listeners
+            for (const instance of instances) {
+                const data = allData.get(instance.url);
+                if (data && data.bots) {
+                    data.bots.forEach(bot => {
+                        const input = document.getElementById(`input-${instance.url}-${bot.id}`);
+                        if (input) {
+                            input.onkeypress = (e) => {
+                                if (e.key === 'Enter') {
+                                    sendCommand(instance.url, instance.key, bot.id, input.value);
+                                    input.value = '';
+                                }
+                            };
+                        }
+                    });
+                }
+            }
+        }
+
+        function renderInstanceGroup(instance, data) {
+            if (!data || data.error) {
+                return `
+                    <div class="instance-group">
+                        <div class="instance-header">
+                            <span class="instance-title">❌ ${instance.name}</span>
+                            <span style="color: #ff3355;">Offline/Erro</span>
+                        </div>
+                        <div style="padding: 20px; text-align: center; color: #ff3355;">
+                            Não foi possível conectar a esta instância
+                        </div>
+                    </div>
+                `;
+            }
+            
+            const botsHtml = data.bots.map(bot => renderBotCard(bot, instance.url, instance.key)).join('');
+            
+            return `
+                <div class="instance-group">
+                    <div class="instance-header">
+                        <span class="instance-title">🖥️ ${instance.name} - ${data.info.name}</span>
+                        <div>
+                            <span style="margin-right: 15px;">📊 Uptime: ${Math.floor(data.info.uptime / 3600)}h</span>
+                            <button class="btn btn-primary btn-sm" onclick="startInstanceBots('${instance.url}', '${instance.key}')">▶ START ALL</button>
+                            <button class="btn btn-danger btn-sm" onclick="stopInstanceBots('${instance.url}', '${instance.key}')">■ STOP ALL</button>
+                        </div>
+                    </div>
+                    <div class="instance-bots">
+                        ${botsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderBotCard(bot, instanceUrl, instanceKey) {
+            const status = bot.status.status || 'offline';
+            const statusClass = `status-${status}`;
+            const statusText = status.toUpperCase();
+            
+            const logs = bot.logs || [];
+            const logsHtml = logs.slice(0, 20).map(log => `
+                <div class="log-entry log-${log.type}">
+                    <span class="log-time">[${new Date(log.timestamp).toLocaleTimeString()}]</span>
+                    <span>${escapeHtml(log.message.substring(0, 100))}</span>
+                </div>
+            `).join('');
+            
+            return `
+                <div class="bot-card">
+                    <div class="bot-header">
+                        <span class="bot-name">🤖 ${escapeHtml(bot.name)}</span>
+                        <span class="bot-status ${statusClass}">${statusText}</span>
+                    </div>
+                    <div class="log-container">
+                        ${logsHtml || '<div style="color: #666;">Sem logs ainda...</div>'}
+                    </div>
+                    <div class="bot-input">
+                        <input type="text" id="input-${instanceUrl}-${bot.id}" placeholder="Digite um comando...">
+                        <button class="btn btn-sm" onclick="sendCommand('${instanceUrl}', '${instanceKey}', ${bot.id}, document.getElementById('input-${instanceUrl}-${bot.id}').value)">Enviar</button>
+                    </div>
+                    <div class="bot-actions">
+                        <button class="btn btn-primary btn-sm" onclick="startBot('${instanceUrl}', '${instanceKey}', ${bot.id})">▶ START</button>
+                        <button class="btn btn-danger btn-sm" onclick="stopBot('${instanceUrl}', '${instanceKey}', ${bot.id})">■ STOP</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function sendCommand(instanceUrl, instanceKey, botId, message) {
+            if (!message.trim()) return;
+            
+            try {
+                await fetch(`${instanceUrl}/api/bot/${botId}/say`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-instance-key': instanceKey
+                    },
+                    body: JSON.stringify({ message })
+                });
+            } catch (error) {
+                console.error('Erro:', error);
+                alert('Erro ao enviar comando');
+            }
+        }
+
+        async function startBot(instanceUrl, instanceKey, botId) {
+            try {
+                await fetch(`${instanceUrl}/api/bot/${botId}/start`, {
+                    method: 'POST',
+                    headers: { 'x-instance-key': instanceKey }
+                });
+                setTimeout(() => refreshAllData(), 1000);
+            } catch (error) {
+                alert('Erro ao iniciar bot');
+            }
+        }
+
+        async function stopBot(instanceUrl, instanceKey, botId) {
+            try {
+                await fetch(`${instanceUrl}/api/bot/${botId}/stop`, {
+                    method: 'POST',
+                    headers: { 'x-instance-key': instanceKey }
+                });
+                setTimeout(() => refreshAllData(), 1000);
+            } catch (error) {
+                alert('Erro ao parar bot');
+            }
+        }
+
+        async function startInstanceBots(instanceUrl, instanceKey) {
+            try {
+                await fetch(`${instanceUrl}/api/bots/startAll`, {
+                    method: 'POST',
+                    headers: { 'x-instance-key': instanceKey }
+                });
+                setTimeout(() => refreshAllData(), 2000);
+            } catch (error) {
+                alert('Erro ao iniciar todos');
+            }
+        }
+
+        async function stopInstanceBots(instanceUrl, instanceKey) {
+            try {
+                await fetch(`${instanceUrl}/api/bots/stopAll`, {
+                    method: 'POST',
+                    headers: { 'x-instance-key': instanceKey }
+                });
+                setTimeout(() => refreshAllData(), 2000);
+            } catch (error) {
+                alert('Erro ao parar todos');
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        loadInstances();
+    </script>
+</body>
+</html>
